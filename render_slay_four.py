@@ -1,7 +1,6 @@
 import subprocess,json,statistics
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
-import cv2
 out=Path('finished');out.mkdir(exist_ok=True)
 scenes=[(25,343.2,345.34,361.05,'ФАНТИК ПРО\nГОЛОСА РАВШАНА','RAVSHAN'),(2,3064,3066,3086,'КТО ЗАБЕРЁТ\nSLAY KING?','SLAY_KING'),(16,3227.86,3229.82,3247.18,'СТРИМЕРЫ ПРОСИЛИ\nГОЛОСОВАТЬ ЗА НИХ','VOTES'),(17,4702.03,4715.9,4725.5,'«ВСЕМ СКУЧНО\nНА ТВОЁМ СТРИМЕ»','DISCORD')]
 def run(args):subprocess.run([str(x) for x in args],check=True)
@@ -25,18 +24,7 @@ def overlay(title,path):
 for n,base,st,en,title,name in scenes:
  src=next(Path('review').rglob(f'candidate_{n:02}.mp4'))
  v=next(x for x in probe(src)['streams'] if x['codec_type']=='video');w,h=v['width'],v['height']
- cap=cv2.VideoCapture(str(src));cas=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml');faces=[]
- for frac in (.15,.3,.5,.7,.85):
-  cap.set(cv2.CAP_PROP_POS_MSEC,(st-base+(en-st)*frac)*1000);ok,im=cap.read()
-  if not ok:continue
-  for x,y,bw,bh in cas.detectMultiScale(cv2.cvtColor(im,cv2.COLOR_BGR2GRAY),1.1,5,minSize=(28,28)):
-   if x>w*.55 and y>h*.4:faces.append((int(x),int(y),int(bw),int(bh)))
- cap.release()
- if faces:
-  cx=statistics.median(x+bw/2 for x,y,bw,bh in faces);cy=statistics.median(y+bh/2 for x,y,bw,bh in faces);bw=statistics.median(bw for x,y,bw,bh in faces)
-  cw=min(w,int(max(bw*3.2,w*.28)))//2*2;ch=min(h,int(cw*.78))//2*2;x=int(max(0,min(w-cw,cx-cw/2)))//2*2;y=int(max(0,min(h-ch,cy-ch*.43)))//2*2
- else:
-  x=int(w*2/3)//2*2;y=int(h*2/3)//2*2;cw=(w-x)//2*2;ch=(h-y)//2*2
+ x=int(w*2/3)//2*2;y=int(h*2/3)//2*2;cw=(w-x)//2*2;ch=(h-y)//2*2
  png=out/f'{name}.png';overlay(title,png)
  vf=f'[0:v]split=2[full][cam];[cam]crop={cw}:{ch}:{x}:{y},split=2[a][b];[a]scale=540:960:force_original_aspect_ratio=increase,crop=540:960,gblur=sigma=28,eq=brightness=-0.15,scale=1080:1920[bg];[b]scale=1080:840:force_original_aspect_ratio=increase,crop=1080:840[fg];[full]scale=1080:310:force_original_aspect_ratio=decrease,pad=1080:310:(ow-iw)/2:(oh-ih)/2:black[site];[bg][fg]overlay=0:400[base];[base][site]overlay=0:1240[withsite];[withsite][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
  dest=out/f'FANTIK69_{name}.mp4'
