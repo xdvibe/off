@@ -1,0 +1,31 @@
+name: Fantik69 December 1 fresh story scan
+on:
+  push:
+    branches: [fantik69-dec01-fresh-four]
+    paths: ['scan_dec01.py','.github/workflows/fantik-dec01-scan.yml']
+  workflow_dispatch:
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scan_dec01.py
+      - run: |
+          python -m pip install -q -U yt-dlp faster-whisper numpy requests pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - run: python -u scan_dec01.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fantik69-Dec01-fresh-candidates
+          path: review/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: warn
