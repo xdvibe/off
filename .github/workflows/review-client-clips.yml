@@ -1,0 +1,27 @@
+name: Fantik69 client 19 clips review
+on:
+  push:
+    branches: [fantik69-dec03-client-clips]
+    paths: ['.github/workflows/review-client-clips.yml','review_client_clips.py']
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile review_client_clips.py
+      - run: |
+          python -m pip install -q -U yt-dlp faster-whisper numpy pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - run: python -u review_client_clips.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fantik69-client-19-source-review
+          path: review/
+          compression-level: 0
+          if-no-files-found: warn
