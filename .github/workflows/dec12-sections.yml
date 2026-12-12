@@ -1,0 +1,22 @@
+name: Fantik69 unused December stories
+on:
+  push:
+    branches: [fantik69-dec12-archive-check]
+    paths: ['.github/workflows/dec12-sections.yml','dec12_fresh_sections.py']
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile dec12_fresh_sections.py
+      - run: |
+          python3 -m pip install -q yt-dlp faster-whisper numpy
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+      - run: python3 -u dec12_fresh_sections.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fantik69-Dec12-unused-sections
+          path: fresh/
+          if-no-files-found: warn
