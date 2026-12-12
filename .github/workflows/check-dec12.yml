@@ -1,0 +1,17 @@
+name: Fantik69 current archive check
+on:
+  push:
+    branches: [fantik69-dec12-archive-check]
+    paths: ['.github/workflows/check-dec12.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,json
+          q='query { user(login:"fantik_69") { videos(first:10,type:ARCHIVE,sort:TIME) { edges { node { id title createdAt lengthSeconds } } } } }'
+          req=urllib.request.Request('https://gql.twitch.tv/gql',data=json.dumps({'query':q}).encode(),headers={'Client-ID':'kimne78kx3ncx6brgo4mv6wki5h1ko','Content-Type':'application/json'})
+          print(urllib.request.urlopen(req,timeout=25).read().decode(),flush=True)
+          PY
