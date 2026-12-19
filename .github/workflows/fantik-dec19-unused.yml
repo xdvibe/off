@@ -1,0 +1,59 @@
+name: Fantik69 December 19 unused moments
+on:
+  push:
+    branches: [fantik69-dec19-unused-moments]
+    paths: ['.github/workflows/fantik-dec19-unused.yml']
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -q -U yt-dlp faster-whisper
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - run: |
+          mkdir -p review
+          cat > /tmp/extract.py <<'PY'
+          import subprocess, concurrent.futures, json
+          from pathlib import Path
+          from faster_whisper import WhisperModel
+          P=Path('review')
+          url='https://www.twitch.tv/videos/2956647581'
+          scenes=[('keyboard',493,588),('smurf',1301,1329),('dima',1343,1371),('house',2324,2358),('pensioner',4448,4519),('cat',4605,4633),('roulette_fear',4640,4676),('follows',3371,3412),('blogger',4216,4240)]
+          def run(s):
+              name,a,b=s
+              dst=P/f'{name}.mp4'
+              cmd=['yt-dlp','--no-playlist','--no-part','--retries','2','--fragment-retries','2','-S','res:720','--download-sections',f'*{a}-{b}','--force-keyframes-at-cuts','--merge-output-format','mp4','-o',str(dst),url]
+              try:
+                  subprocess.run(cmd,check=True)
+                  print('DOWNLOADED',name,flush=True)
+              except Exception as e:
+                  print('EXTRACT FAILED',name,str(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              list(ex.map(run,scenes))
+          model=WhisperModel('base',device='cpu',compute_type='int8',cpu_threads=4)
+          for name,a,b in scenes:
+              src=P/f'{name}.mp4'
+              if not src.exists():continue
+              segments,_=model.transcribe(str(src),language='ru',beam_size=3,vad_filter=True,word_timestamps=True,condition_on_previous_text=False)
+              rows=[]
+              for s in segments:
+                  rows.append(dict(start=s.start,end=s.end,text=s.text.strip(),words=[dict(start=w.start,end=w.end,word=w.word) for w in s.words or []]))
+              (P/f'{name}.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+              print(name,[(round(s['start'],2),round(s['end'],2),s['text']) for s in rows],flush=True)
+          PY
+          python -u /tmp/extract.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fantik69-Dec19-unused-moments
+          path: review/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: warn
