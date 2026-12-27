@@ -1,0 +1,56 @@
+name: Fantik69 VOD speech candidates
+on:
+  push:
+    branches:
+      - fantik69-28dec-vod-2967714199
+    paths:
+      - '.github/workflows/fantik69-28dec-vod.yml'
+permissions:
+  contents: read
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q yt-dlp faster-whisper
+      - name: Retrieve only selected talk section
+        run: |
+          mkdir -p work candidates
+          yt-dlp --no-playlist --no-part --retries 2 --fragment-retries 2 --download-sections '*00:03:10-00:13:10' -S 'res:720' --merge-output-format mp4 -o 'work/source.%(ext)s' 'https://www.twitch.tv/videos/2967714199'
+          ffprobe -v error -show_entries format=duration,size -of json work/source.* 
+      - name: Extract and transcribe candidate speech windows
+        run: |
+          python - <<'PY'
+          import json, pathlib, subprocess
+          from faster_whisper import WhisperModel
+          source=next(pathlib.Path("work").glob("source.*"))
+          base=190
+          windows=[(226,265),(445,489),(475,507),(500,540),(553,590),(600,642),(646,686),(728,764)]
+          model=WhisperModel("base",device="cpu",compute_type="int8",cpu_threads=4)
+          results=[]
+          for i,(start,end) in enumerate(windows,1):
+              dest=pathlib.Path("candidates")/f"part_{i:02}.mp4"
+              subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-ss",str(start-base),"-i",str(source),"-t",str(end-start),"-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart",str(dest)],check=True)
+              segments,info=model.transcribe(str(dest),language="ru",beam_size=3,vad_filter=True,word_timestamps=True,condition_on_previous_text=False)
+              phrases=[]
+              for s in segments:
+                  phrases.append({"start":round(s.start,2),"end":round(s.end,2),"text":s.text,"words":[{"start":round(w.start,2),"end":round(w.end,2),"word":w.word} for w in (s.words or [])]})
+              results.append({"file":dest.name,"vod_start":start,"vod_end":end,"phrases":phrases})
+              print(dest.name, start,end,"".join(s["text"] for s in phrases)[:180],flush=True)
+          pathlib.Path("candidates/transcript.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+          PY
+      - name: Upload short speech windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: fantik69-28dec-candidates
+          path: candidates/
+          retention-days: 1
+          if-no-files-found: error
