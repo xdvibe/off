@@ -1,0 +1,80 @@
+name: Fantik69 29 Dec conversation highlights
+on:
+  push:
+    branches:
+      - fantik69-29dec-vod-2967714199
+    paths:
+      - '.github/workflows/fantik69-29dec-vod.yml'
+permissions:
+  contents: read
+jobs:
+  speech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: a
+            begin: '00:13:15'
+            end: '00:15:40'
+            offset: 795
+          - id: b
+            begin: '00:16:00'
+            end: '00:18:15'
+            offset: 960
+          - id: c
+            begin: '00:28:45'
+            end: '00:30:40'
+            offset: 1725
+          - id: d
+            begin: '00:33:48'
+            end: '00:35:10'
+            offset: 2028
+          - id: e
+            begin: '00:38:50'
+            end: '00:40:37'
+            offset: 2330
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q yt-dlp faster-whisper
+      - name: Retrieve selected conversation range
+        run: |
+          mkdir -p work output
+          yt-dlp --no-playlist --no-part --retries 2 --fragment-retries 2 --download-sections "*${{ matrix.begin }}-${{ matrix.end }}" -S 'res:720' --merge-output-format mp4 -o 'work/source.%(ext)s' 'https://www.twitch.tv/videos/2967714199'
+          ffprobe -v error -show_entries format=duration,size -of json work/source.*
+      - name: Transcribe conversation
+        env:
+          RANGE_ID: ${{ matrix.id }}
+          VOD_OFFSET: ${{ matrix.offset }}
+        run: |
+          python - <<'PY'
+          import json, pathlib, os, subprocess
+          from faster_whisper import WhisperModel
+          source=next(pathlib.Path("work").glob("source.*"))
+          id=os.environ["RANGE_ID"]
+          dest=pathlib.Path("output")/f"range_{id}.mp4"
+          subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-i",str(source),"-c:v","libx264","-preset","veryfast","-crf","20","-vf","fps=30","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart",str(dest)],check=True)
+          model=WhisperModel("base",device="cpu",compute_type="int8",cpu_threads=4)
+          segments,info=model.transcribe(str(dest),language="ru",beam_size=1,vad_filter=True,word_timestamps=True,condition_on_previous_text=False)
+          phrases=[]
+          for s in segments:
+              item={"start":round(s.start,2),"end":round(s.end,2),"text":s.text,"words":[{"start":round(w.start,2),"end":round(w.end,2),"word":w.word} for w in (s.words or [])]}
+              phrases.append(item)
+              print(f"{s.start:.2f} {s.end:.2f} {s.text}",flush=True)
+          pathlib.Path("output").joinpath(f"range_{id}.json").write_text(json.dumps({"file":dest.name,"vod_start":int(os.environ["VOD_OFFSET"]),"phrases":phrases},ensure_ascii=False,indent=2),encoding="utf-8")
+          PY
+      - name: Upload conversation range
+        uses: actions/upload-artifact@v4
+        with:
+          name: fantik69-29dec-range-${{ matrix.id }}
+          path: output/
+          retention-days: 2
+          if-no-files-found: error
