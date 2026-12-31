@@ -1,0 +1,81 @@
+name: Fantik69 JAN3 find original public stream recordings
+on:
+  push:
+    branches: [fantik69-jan3-search]
+    paths: ['.github/workflows/fantik69-jan3-discover.yml']
+  workflow_dispatch:
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [twitch, youtube, vk, kick, rutube]
+    steps:
+      - name: Fetch publicly visible video metadata only
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p discovery
+          python -m pip install -q -U yt-dlp requests
+          cat > /tmp/discover.py <<'PY'
+          import json, os, requests, subprocess, concurrent.futures
+          p=os.environ['PLATFORM']; out='discovery/'+p+'.json'
+          sess=requests.Session()
+          sess.headers.update({'User-Agent':'Mozilla/5.0 (compatible; public-video-metadata-check/1.0)'})
+          result={}
+          def get(label,url,params=None):
+              try:
+                  r=sess.get(url,params=params,timeout=22)
+                  try: body=r.json()
+                  except: body=r.text[:1000000]
+                  result[label]={'url':r.url,'status':r.status_code,'data':body}
+              except Exception as e: result[label]={'error':str(e)}
+          def ytdlp(q):
+              try:
+                  r=subprocess.run(['yt-dlp','--flat-playlist','--dump-single-json','--skip-download','--ignore-errors','--no-warnings','--no-check-certificates','--socket-timeout','20',q],capture_output=True,text=True,timeout=120)
+                  try: a=json.loads(r.stdout); a={k:a.get(k) for k in ['id','title','channel','channel_id','uploader','webpage_url','entries']}; a['entries']=[{k:x.get(k) for k in ['id','title','url','channel','uploader','channel_id','duration','webpage_url','live_status','description']} for x in (a.get('entries') or []) if x]
+                  except: a=r.stdout[:4000]
+                  return (q,{'code':r.returncode,'data':a,'stderr':r.stderr[-3000:]})
+              except Exception as e: return (q,{'error':str(e)})
+          if p=='twitch':
+              hdr={'Client-ID':'kimne78kx3ncx6brgo4mv6wki5h1ko','Content-Type':'application/json'}
+              def gql(label,query):
+                  try:
+                      r=requests.post('https://gql.twitch.tv/gql',headers=hdr,json={'query':query},timeout=25)
+                      result[label]={'status':r.status_code,'data':r.json()}
+                  except Exception as e: result[label]={'error':str(e)}
+              fields='edges { node { id title lengthSeconds createdAt owner { login displayName } } } pageInfo { hasNextPage endCursor }'
+              gql('all','{ user(login:"fantik_69") { id login displayName description videos(first:100) { '+fields+' } } }')
+              for v in ['ARCHIVE','HIGHLIGHT','UPLOAD']:
+                  gql(v,'{ user(login:"fantik_69") { id login videos(first:100,type:'+v+') { '+fields+' } } }')
+                  gql(v+'_types','{ user(login:"fantik_69") { id login videos(first:100,types:['+v+']) { '+fields+' } } }')
+              for vid in ['2956647581','2946161444','2936145096','2933751686']:
+                  gql(vid,'{ video(id:"'+vid+'"){ id title lengthSeconds owner { login } } }')
+              get('channel','https://www.twitch.tv/fantik_69/videos')
+          elif p=='youtube':
+              qs=['ytsearch30:fantik_69 запись стрима','ytsearch30:Фантик 69 полный стрим','ytsearch30:Никита Фантик стрим запись','ytsearch30:Фантик Данёк стрим','https://www.youtube.com/@fantik_69/streams','https://www.youtube.com/@fantik69/streams','https://www.youtube.com/@fantik_6969/streams']
+              with concurrent.futures.ThreadPoolExecutor(5) as pool: result.update(pool.map(ytdlp,qs))
+          elif p=='kick':
+              for n in ['fantik_69','fantik69','fantik_6969','fantik']:
+                  get(n,'https://kick.com/api/v2/channels/'+n)
+                  get(n+'_videos','https://kick.com/api/v2/channels/'+n+'/videos')
+          elif p=='rutube':
+              for q in ['fantik_69','Фантик 69','Никита Фантик','Фантик запись стрима']:
+                  get(q,'https://rutube.ru/api/search/video/',{'query':q,'page':1,'format':'json'})
+          elif p=='vk':
+              for q in ['fantik_69','Фантик 69','Фантик запись стрима']:
+                  get(q,'https://vkvideo.ru/search',{'q':q})
+              get('live','https://live.vkvideo.ru/fantik_69')
+          json.dump(result,open(out,'w'),ensure_ascii=False,indent=2)
+          for k,v in result.items():
+              print(k, str(v)[:750])
+          PY
+          python /tmp/discover.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jan3-discovery-${{ matrix.platform }}
+          path: discovery/
+          retention-days: 30
