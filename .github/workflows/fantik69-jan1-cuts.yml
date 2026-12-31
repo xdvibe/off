@@ -1,0 +1,46 @@
+name: Fantik69 Jan 1 candidate cuts
+on:
+  push:
+    branches: [fantik69-jan1-vod-2967714199]
+    paths: ['.github/workflows/fantik69-jan1-cuts.yml']
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install downloader and ffmpeg
+        run: |
+          python -m pip install -q yt-dlp
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Cut raw VOD ranges
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          mkdir -p candidates
+          python - <<'PY'
+          import subprocess,os,concurrent.futures
+          scenes=[["CYBERTRUCK",1574.15,1598.05],["GAS",1469.25,1488.18],["FIRST_ABROAD",1845.78,1864.25],["MEN",2833.02,2852.3],["OLD_VIEWER",2855.4,2878],["CHAIR",3287.75,3307.46],["BUN",3439.1,3463.4],["CAREER",3377.45,3397.63],["RETIREMENT",3618.88,3642.42],["DIDNT_STREAM",1997.65,2019.85],["EDITORS",2480.2,2497.99],["LOOKALIKE",2549.24,2573.7]]
+          g=int(os.environ["GROUP"])
+          def extract(scene):
+              name,a,b=scene
+              subprocess.run(['yt-dlp','--no-playlist','--no-part','--retries','2','--fragment-retries','2','-S','res:1080','--download-sections',f'*{a}-{b}','--force-keyframes-at-cuts','--merge-output-format','mp4','-o',f'candidates/{name}.mp4','https://www.twitch.tv/videos/2967714199'],check=True)
+              subprocess.run(['ffprobe','-v','error','-show_entries','format=duration,size:stream=width,height','-of','json',f'candidates/{name}.mp4'],check=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex: list(ex.map(extract,scenes[g*3:g*3+3]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fantik69-jan1-candidates-${{ matrix.group }}
+          path: candidates/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: warn
