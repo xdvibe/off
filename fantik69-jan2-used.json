@@ -1,0 +1,122 @@
+{
+  "batch": "JAN2",
+  "source_vod": "https://www.twitch.tv/videos/2967714199",
+  "clips": [
+    {
+      "filename": "FANTIK69_JAN2_DIDNT_STREAM.mp4",
+      "title": "ПОЧЕМУ ФАНТИК НЕ СТРИМИЛ ИЗ ЕРЕВАНА?",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          1997.65,
+          2019.85
+        ]
+      ],
+      "duration_seconds": 22.2,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_EDITORS.mp4",
+      "title": "ФАНТИК ОЦЕНИЛ НАРЕЗКИ ЗРИТЕЛЕЙ",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          2480.25,
+          2497.99
+        ]
+      ],
+      "duration_seconds": 17.733,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_DREAM_VLOG.mp4",
+      "title": "ФАНТИК НЕ ВЕРИТ, ЧТО ЭТО ЕГО ЖИЗНЬ",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          358.45,
+          382.98
+        ]
+      ],
+      "duration_seconds": 24.533,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_MOTIVATION.mp4",
+      "title": "КАК МОРГЕНШТЕРН ЗАМОТИВИРОВАЛ ФАНТИКА",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          1908.95,
+          1924.1
+        ]
+      ],
+      "duration_seconds": 15.167,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_SICK.mp4",
+      "title": "ЧТО ФАНТИК ПРИВЁЗ ИЗ ЕРЕВАНА?",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          2262.45,
+          2284.68
+        ]
+      ],
+      "duration_seconds": 22.233,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_DOUBLE.mp4",
+      "title": "ФАНТИК НАШЁЛ СВОЕГО ДВОЙНИКА?",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          2759.42,
+          2763.25
+        ],
+        [
+          2764.98,
+          2780.05
+        ]
+      ],
+      "duration_seconds": 18.924,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_NEWYEAR.mp4",
+      "title": "ФАНТИК ВЕРНЁТ НОВОГОДНЕЕ ШОУ?",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          3166.64,
+          3181.72
+        ]
+      ],
+      "duration_seconds": 15.08,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    },
+    {
+      "filename": "FANTIK69_JAN2_SHORT_FILM.mp4",
+      "title": "ФАНТИК НЕ ПОНЯЛ, ЧТО ТАКОЕ КОРОТКИЙ МЕТР",
+      "vod_id": "2967714199",
+      "segments_seconds": [
+        [
+          3397.5,
+          3406.3
+        ],
+        [
+          3417.68,
+          3424.36
+        ]
+      ],
+      "duration_seconds": 15.48,
+      "source": "Twitch VOD; original sections retrieved using yt-dlp from GitHub Actions"
+    }
+  ],
+  "compared_to_prior_mp4_count_including_reference": 243,
+  "archived_vod_sections_reviewed": 25,
+  "confirmed_remaining_strong_unused_candidates": 0,
+  "review_note": "The currently accessible VOD was scanned via a complete timestamped speech transcript. Historical artifact candidates were inspected and compared; full historical VOD source files were not present."
+}
