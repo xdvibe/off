@@ -1,0 +1,56 @@
+{
+  "vod_id": "2967714199",
+  "source": "https://www.twitch.tv/videos/2967714199",
+  "clips": [
+    {
+      "file": "FANTIK69_JAN1_CYBERTRUCK.mp4",
+      "title": "СКОЛЬКО СТОИТ ТАКСИ НА CYBERTRUCK?",
+      "start": 1574.15,
+      "end": 1598.05
+    },
+    {
+      "file": "FANTIK69_JAN1_GAS.mp4",
+      "title": "ЧТО ТВОРИЛИ ФАНТИК И ДАНЁК В ЕРЕВАНЕ?",
+      "start": 1469.25,
+      "end": 1488.18
+    },
+    {
+      "file": "FANTIK69_JAN1_FIRST_ABROAD.mp4",
+      "title": "ДАНЁК ВПЕРВЫЕ ПОЕХАЛ ЗА ГРАНИЦУ",
+      "start": 1845.78,
+      "end": 1864.1
+    },
+    {
+      "file": "FANTIK69_JAN1_MEN.mp4",
+      "title": "ФАНТИК ПОЗВАЛ МУЖИКОВ ИЗ ЧАТА",
+      "start": 2834.67,
+      "end": 2852.3
+    },
+    {
+      "file": "FANTIK69_JAN1_OLD_VIEWER.mp4",
+      "title": "ФАНТИК УДИВИЛСЯ, КАК ВЫРОС ЗРИТЕЛЬ",
+      "start": 2855.4,
+      "end": 2878
+    },
+    {
+      "file": "FANTIK69_JAN1_CHAIR.mp4",
+      "title": "КАК ФАНТИК СЛОМАЛ СВОЁ КРЕСЛО?",
+      "start": 3287.75,
+      "end": 3307.46
+    },
+    {
+      "file": "FANTIK69_JAN1_BUN.mp4",
+      "title": "ВСЕ СМЕЯЛИСЬ НАД ФАНТИКОМ В ГОРАХ",
+      "start": 3439.4,
+      "end": 3463.16
+    },
+    {
+      "file": "FANTIK69_JAN1_RETIREMENT.mp4",
+      "title": "ФАНТИК ЗАКАНЧИВАЕТ КАРЬЕРУ?",
+      "start": 3618.88,
+      "end": 3642.42
+    }
+  ],
+  "scan_run": 52905030914,
+  "cut_run": 52905455655
+}
