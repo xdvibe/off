@@ -1,0 +1,49 @@
+name: Fantik69 JAN2 VOD source sections
+on:
+  push:
+    branches: [fantik69-jan2-vod-2967714199]
+    paths: ['.github/workflows/fantik69-jan2-cuts.yml']
+  workflow_dispatch:
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    steps:
+      - name: Install original VOD tools
+        run: |
+          python -m pip install -U yt-dlp
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Retrieve directly from VOD
+        shell: bash
+        run: |
+          mkdir -p candidates
+          cut() {
+            yt-dlp --no-playlist --no-warnings --download-sections "*$2-$3" --force-keyframes-at-cuts -S 'res:1080' --merge-output-format mp4 --no-part --retries 3 -o "candidates/$1.mp4" 'https://www.twitch.tv/videos/2967714199'
+          }
+          case "${{ matrix.group }}" in
+            1)
+              cut DREAM_VLOG 358.45 382.98
+              cut DASHA 1168.2 1191.1
+              cut MOTIVATION 1908.95 1927.1
+              ;;
+            2)
+              cut SICK 2262.45 2287.78
+              cut DOUBLE 2759.42 2780.05
+              cut NEWYEAR 3166.64 3187.1
+              ;;
+            3)
+              cut MUSICIAN 3207.55 3233.15
+              cut SHORT_FILM 3397.5 3424.5
+              ;;
+          esac
+          for f in candidates/*.mp4; do ffprobe -v error -show_entries stream=codec_type,width,height -show_entries format=duration "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fantik69-jan2-source-${{ matrix.group }}
+          path: candidates/*.mp4
+          retention-days: 30
