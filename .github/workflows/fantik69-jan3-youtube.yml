@@ -1,0 +1,55 @@
+name: Fantik69 JAN3 inspect full archived streams
+on:
+  push:
+    branches: [fantik69-jan3-search]
+    paths: ['.github/workflows/fantik69-jan3-youtube.yml']
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: PugwBGunduE
+            name: gorki
+          - id: iYjO1_7u6Ss
+            name: plushki
+          - id: UjvkYlDF5Y8
+            name: ogonek
+    steps:
+      - name: Get public metadata, captions, and a few identity frames
+        env:
+          VIDEO_ID: ${{ matrix.id }}
+        run: |
+          mkdir -p review
+          python -m pip install -q -U yt-dlp
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg >/dev/null
+          URL="https://www.youtube.com/watch?v=$VIDEO_ID"
+          yt-dlp --no-playlist -J --skip-download "$URL" > review/full-info.json 2>review/info-errors.txt || true
+          python - <<'PY'
+          import json,os
+          p='review/full-info.json'
+          try:
+            q=json.load(open(p))
+            keys=['id','title','description','duration','upload_date','uploader','uploader_id','channel','channel_id','webpage_url','subtitles','automatic_captions','formats']
+            o={k:q.get(k) for k in keys}
+            o['subtitles']=list((o.get('subtitles') or {}).keys())
+            o['automatic_captions']=list((o.get('automatic_captions') or {}).keys())
+            o['formats']=[{k:x.get(k) for k in ('format_id','width','height','vcodec','acodec','ext','protocol')} for x in (o.get('formats') or [])]
+            json.dump(o,open('review/metadata.json','w'),ensure_ascii=False,indent=2)
+            print(o['title'],o['duration'],o['upload_date'],o['uploader'],o['automatic_captions'])
+          except Exception as e: print(e)
+          os.remove(p)
+          PY
+          yt-dlp --no-playlist --skip-download --write-subs --write-auto-subs --sub-langs 'ru,ru-orig' --sub-format json3 -o 'review/captions.%(ext)s' "$URL" > review/sub-log.txt 2>&1 || true
+          yt-dlp --no-playlist --download-sections '*120-126' --force-keyframes-at-cuts -f 'bv*[height<=1080]+ba/b[height<=1080]' --merge-output-format mp4 --no-part -o 'review/identity.mp4' "$URL" > review/sample-log.txt 2>&1 || true
+          if test -s review/identity.mp4; then ffmpeg -y -v error -ss 2 -i review/identity.mp4 -frames:v 1 -vf 'scale=960:-1' review/identity.jpg; fi
+          tail -10 review/info-errors.txt; tail -10 review/sub-log.txt; tail -10 review/sample-log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jan3-archive-review-${{ matrix.name }}
+          path: review/
+          retention-days: 30
