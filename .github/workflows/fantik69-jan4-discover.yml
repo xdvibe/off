@@ -1,0 +1,71 @@
+name: Fantik69 JAN4 complete clip discovery
+on:
+  push:
+    branches: [fantik69-jan4-clips]
+    paths: [.github/workflows/fantik69-jan4-discover.yml]
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jan3-clip-catalog
+          run-id: 53060687421
+          github-token: ${{ github.token }}
+          path: previous
+      - run: |
+          python -m pip install -q requests yt-dlp
+          mkdir -p result raw
+          cat > discover.py <<'PY'
+          import json,requests,os,subprocess,concurrent.futures,glob
+          H={'Client-ID':'kimne78kx3ncx6brgo4mv6wki5h1ko'}
+          old=json.load(open('previous/catalog.json'))
+          used={x['slug'] for x in old['candidates']}
+          allrows={}; report={}
+          for period in ['LAST_DAY','LAST_WEEK','LAST_MONTH','ALL_TIME']:
+            cursor=None;seen=set();pages=0;rows=[]
+            while True:
+              after=', after:'+json.dumps(cursor) if cursor else ''
+              query='query {user(login:"fantik_69"){id login clips(first:100'+after+', criteria:{period:'+period+'}){edges{cursor node{id slug title durationSeconds createdAt viewCount url broadcaster{id login}}} pageInfo{hasNextPage}}}}'
+              response=requests.post('https://gql.twitch.tv/gql',headers=H,json={'query':query},timeout=35)
+              j=response.json()
+              json.dump(j,open('result/'+period+'_'+str(pages)+'.json','w'),ensure_ascii=False)
+              pages+=1
+              if j.get('errors'):
+                report[period]={'error':j['errors'],'pages':pages,'count':len(rows)};break
+              c=j['data']['user']['clips'];edges=c['edges']
+              for edge in edges:
+                n=edge['node']
+                if n.get('broadcaster',{}).get('id')=='622173836' and n.get('slug'):
+                  allrows[n['slug']]=n;rows.append(n['slug'])
+              if not edges or not c['pageInfo']['hasNextPage']:
+                report[period]={'pages':pages,'count':len(set(rows)),'last_has_next':c['pageInfo']['hasNextPage']};break
+              cursor=edges[-1]['cursor']
+              if cursor in seen:
+                report[period]={'pages':pages,'count':len(set(rows)),'cursor_repeated':True};break
+              seen.add(cursor)
+            print(period,report[period],flush=True)
+          novel=[n for slug,n in allrows.items() if slug not in used]
+          eligible=[n for n in novel if n['durationSeconds']>=10]
+          eligible.sort(key=lambda x:x['viewCount'],reverse=True)
+          json.dump({'periods':report,'unique_all':len(allrows),'new_total':len(novel),'new_eligible':len(eligible),'candidates':eligible},open('result/catalog.json','w'),ensure_ascii=False,indent=2)
+          def fetch(item):
+            i,n=item
+            p=subprocess.run(['yt-dlp','--no-playlist','--no-progress','--socket-timeout','20','--retries','2','-f','best[ext=mp4]/best','-o',f'raw/{i:03}.%(ext)s','https://clips.twitch.tv/'+n['slug']],capture_output=True,text=True,timeout=140)
+            open(f'result/{i:03}.log','w').write(p.stdout+'\n'+p.stderr)
+            print(i,n['slug'],p.returncode,flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: list(ex.map(fetch,enumerate(eligible)))
+          PY
+          python discover.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jan4-discovery
+          path: result/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jan4-new-raw
+          path: raw/
+          compression-level: 0
