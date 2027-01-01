@@ -1,0 +1,45 @@
+name: Fantik69 JAN3 transcription
+on:
+  push:
+    branches: [fantik69-jan3-clips]
+    paths: [.github/workflows/fantik69-jan3-transcribe.yml]
+jobs:
+  transcribe:
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jan3-raw-${{ matrix.batch }}
+          run-id: 53060687421
+          github-token: ${{ github.token }}
+          path: raw
+      - name: Transcribe candidate audio with timestamps
+        run: |
+          python -m pip install -q faster-whisper
+          mkdir -p transcriptions
+          cat > transcribe.py <<'PY'
+          import json,glob,os,traceback
+          from faster_whisper import WhisperModel
+          model=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4)
+          for f in sorted(glob.glob('raw/*.mp4')):
+            k=os.path.basename(f).split('.')[0]
+            try:
+              segs,info=model.transcribe(f,language='ru',beam_size=3,vad_filter=False,word_timestamps=True,condition_on_previous_text=False)
+              data=[{'start':s.start,'end':s.end,'text':s.text,'words':[{'s':w.start,'e':w.end,'w':w.word} for w in (s.words or [])]} for s in segs]
+              json.dump(data,open('transcriptions/'+k+'.json','w'),ensure_ascii=False)
+              print(k,' '.join(x['text'] for x in data),flush=True)
+            except Exception:
+              traceback.print_exc()
+          PY
+          python transcribe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jan3-transcripts-${{ matrix.batch }}
+          path: transcriptions/
+          compression-level: 1
