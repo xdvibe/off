@@ -20,16 +20,16 @@ jobs:
           path: raw
       - name: Transcribe candidate audio with timestamps
         run: |
-          python -m pip install -q faster-whisper
+          python -m pip install -q faster-whisper imageio-ffmpeg
           mkdir -p transcriptions
           cat > transcribe.py <<'PY'
-          import json,glob,os,traceback,subprocess,numpy as np
+          import json,glob,os,traceback,subprocess,numpy as np,imageio_ffmpeg
           from faster_whisper import WhisperModel
           model=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4)
           for f in sorted(glob.glob('raw/*.mp4')):
             k=os.path.basename(f).split('.')[0]
             try:
-              audio=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',f,'-vn','-ac','1','-ar','16000','-f','f32le','-']),dtype=np.float32)
+              audio=np.frombuffer(subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-i',f,'-vn','-ac','1','-ar','16000','-f','f32le','-']),dtype=np.float32)
               segs,info=model.transcribe(audio,language='ru',beam_size=3,vad_filter=False,word_timestamps=True,condition_on_previous_text=False)
               data=[{'start':s.start,'end':s.end,'text':s.text,'words':[{'s':w.start,'e':w.end,'w':w.word} for w in (s.words or [])]} for s in segs]
               json.dump(data,open('transcriptions/'+k+'.json','w'),ensure_ascii=False)
@@ -41,6 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          if-no-files-found: error
           name: jan3-transcripts-${{ matrix.batch }}
           path: transcriptions/
           compression-level: 1
