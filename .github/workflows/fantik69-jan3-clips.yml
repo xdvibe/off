@@ -1,0 +1,116 @@
+name: Fantik69 JAN3 source clips
+on:
+  push:
+    branches: [fantik69-jan3-clips]
+    paths: [.github/workflows/fantik69-jan3-clips.yml]
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and inspect public Twitch clip listings
+        run: |
+          mkdir -p result/candidates
+          python -m pip install -q -U yt-dlp requests
+          cat > collect.py <<'PY'
+          import requests,json,time,subprocess,concurrent.futures,os
+          H={'Client-ID':'kimne78kx3ncx6brgo4mv6wki5h1ko'}
+          roots={}
+          for period in ['ALL_TIME','LAST_MONTH']:
+            cursor=None
+            roots[period]=[]
+            for page in range(4):
+              after=', after:'+json.dumps(cursor) if cursor else ''
+              query='query { user(login:"fantik_69"){ id login clips(first:100'+after+', criteria:{period:'+period+'}){edges{cursor node{ id slug title durationSeconds createdAt viewCount url broadcaster{id login} }} pageInfo{hasNextPage}}}}'
+              r=requests.post('https://gql.twitch.tv/gql',headers=H,json={'query':query},timeout=35)
+              j=r.json()
+              with open('result/list_'+period+'_'+str(page)+'.json','w') as f:json.dump(j,f,ensure_ascii=False)
+              if j.get('errors'):
+                print(j['errors'],flush=True)
+                break
+              u=j['data']['user']
+              if not u:break
+              edges=u['clips']['edges']
+              roots[period].extend(x['node'] for x in edges)
+              if not edges or not u['clips']['pageInfo']['hasNextPage']: break
+              cursor=edges[-1]['cursor']
+          seen={}
+          for period,rows in roots.items():
+            for n in rows:
+              if n.get('broadcaster',{}).get('login','').lower()!='fantik_69':continue
+              if not n.get('slug') or n.get('durationSeconds',0)<15:continue
+              seen[n['slug']]=n
+          # prioritize both recent and all-time lists while keeping dates/topics diverse
+          pools=[roots['LAST_MONTH'],roots['ALL_TIME']]
+          ordered=[];added=set()
+          for pair in __import__('itertools').zip_longest(*pools):
+            for n in pair:
+              if n and n.get('slug') in seen and n['slug'] not in added:
+                ordered.append(n);added.add(n['slug'])
+          ordered=ordered[:100]
+          json.dump({'total_all_time':len(roots['ALL_TIME']),'total_30_days':len(roots['LAST_MONTH']),'unique_eligible':len(seen),'candidates':ordered},open('result/catalog.json','w'),ensure_ascii=False,indent=2)
+          print('catalog',len(ordered),'eligible',len(seen),'all',len(roots['ALL_TIME']),'30days',len(roots['LAST_MONTH']),flush=True)
+          def get(item):
+            i,n=item
+            prefix='result/candidates/%03d'%i
+            p=subprocess.run(['yt-dlp','--no-playlist','--no-progress','--socket-timeout','20','--retries','2','-f','best[ext=mp4]/best','-o',prefix+'.%(ext)s','https://clips.twitch.tv/'+n['slug']],capture_output=True,text=True,timeout=140)
+            open(prefix+'.log','w').write(p.stdout+'\n'+p.stderr)
+            print(i, n['slug'],p.returncode,flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            list(ex.map(get,enumerate(ordered)))
+          PY
+          python collect.py
+      - name: Upload source candidates by groups
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-clip-catalog
+          path: |
+            result/*.json
+            result/candidates/*.log
+          compression-level: 1
+      - name: Organize raw media
+        if: always()
+        run: |
+          mkdir -p result/batch{0,1,2,3,4}
+          for f in result/candidates/*.mp4; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .mp4)
+            x=$((10#$n / 20))
+            mv "$f" "result/batch$x/"
+          done
+      - name: Upload clips 0
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-raw-0
+          path: result/batch0/
+          compression-level: 0
+      - name: Upload clips 1
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-raw-1
+          path: result/batch1/
+          compression-level: 0
+      - name: Upload clips 2
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-raw-2
+          path: result/batch2/
+          compression-level: 0
+      - name: Upload clips 3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-raw-3
+          path: result/batch3/
+          compression-level: 0
+      - name: Upload clips 4
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jan3-raw-4
+          path: result/batch4/
+          compression-level: 0
